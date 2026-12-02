@@ -433,3 +433,84 @@ if (_originalTampilkanModal) {
         launchAnimePartyPopper();
     };
 }
+
+// =========================================================
+// EFEK SUARA PERAYAAN RINGAN SAAT PARTY POPPER MUNCUL
+// =========================================================
+
+let animeAudioCtx = null;
+
+function getAnimeAudioContext() {
+    if (typeof window === 'undefined') return null;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+
+    if (!animeAudioCtx) {
+        animeAudioCtx = new AudioContextClass();
+    }
+    if (animeAudioCtx.state === 'suspended') {
+        animeAudioCtx.resume().catch(() => {});
+    }
+    return animeAudioCtx;
+}
+
+function playAnimeCelebrationSound() {
+    if (!animePopperEnabled) return;
+
+    try {
+        const ctx = getAnimeAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+
+        // 1. Efek "pop" ringan awal
+        const popOsc = ctx.createOscillator();
+        const popGain = ctx.createGain();
+        popOsc.type = 'triangle';
+        popOsc.frequency.setValueAtTime(220, now);
+        popOsc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
+
+        popGain.gain.setValueAtTime(0.001, now);
+        popGain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+        popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+        popOsc.connect(popGain);
+        popGain.connect(ctx.destination);
+        popOsc.start(now);
+        popOsc.stop(now + 0.12);
+
+        // 2. Arpeggio fanfare ceria ringan (C5 -> E5 -> G5 -> C6)
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+            const startAt = now + 0.07 + idx * 0.075;
+            const duration = idx === notes.length - 1 ? 0.34 : 0.14;
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, startAt);
+
+            gain.gain.setValueAtTime(0.0001, startAt);
+            gain.gain.linearRampToValueAtTime(0.11, startAt + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(startAt);
+            osc.stop(startAt + duration + 0.02);
+        });
+    } catch (err) {
+        console.warn('Efek suara perayaan tidak dapat diputar:', err);
+    }
+}
+
+// Perbarui wrapper tampilkanModal agar memicu party popper + suara perayaan
+if (typeof _originalTampilkanModal === 'function') {
+    tampilkanModal = function (nama) {
+        _originalTampilkanModal(nama);
+        launchAnimePartyPopper();
+        playAnimeCelebrationSound();
+    };
+}
