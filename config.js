@@ -12,5 +12,5 @@ const CONFIG = {
     durasiRollDetik: 20000,
     
     // Teks Footer / Hak Cipta
-    teksFooter: "&copy; 2026 Bocah Ciamis. All rights reserved."
+    teksFooter: "&copy; 2026 Bocah Newbie. All rights reserved."
 };
