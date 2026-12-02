@@ -322,3 +322,114 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
+
+// =========================================================
+// NUANSA JEPANG PADA BUTTON, TOGGLE & PARTY POPPER PEMENANG
+// Created by Bocah Newbie
+// =========================================================
+
+let animePopperEnabled = true;
+
+document.addEventListener('DOMContentLoaded', () => {
+    decorateJapaneseButtons();
+    injectJapanesePopperToggle();
+});
+
+function decorateJapaneseButtons() {
+    const startText = document.getElementById('btnStartText');
+    if (startText && !startText.dataset.jpDecorated) {
+        startText.dataset.jpDecorated = 'true';
+    }
+
+    document.querySelectorAll('button').forEach((btn, idx) => {
+        if (btn.querySelector('.jp-btn-stamp')) return;
+        const stampText = btn.id === 'btnStart'
+            ? '勝負!'
+            : idx % 2 === 0
+                ? '押す'
+                : '決定';
+        const stamp = document.createElement('span');
+        stamp.className = 'jp-btn-stamp';
+        stamp.textContent = stampText;
+        btn.appendChild(stamp);
+    });
+}
+
+function injectJapanesePopperToggle() {
+    if (document.getElementById('jpPopperToggleWrap')) return;
+    const btnStart = document.getElementById('btnStart');
+    if (!btnStart || !btnStart.parentElement) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'jpPopperToggleWrap';
+    wrap.className = 'jp-popper-toggle-wrap';
+    wrap.innerHTML = `
+        <span class="jp-toggle-label">紙吹雪 • PARTY POPPER</span>
+        <label class="jp-switch" title="Aktifkan atau matikan party popper pemenang">
+            <input type="checkbox" id="jpPopperToggle" checked>
+            <span class="jp-switch-track">
+                <span class="jp-switch-thumb"></span>
+            </span>
+            <span class="jp-switch-text" id="jpPopperStatusText">オン • ON</span>
+        </label>
+    `;
+
+    btnStart.parentElement.insertBefore(wrap, btnStart);
+
+    const toggleInput = document.getElementById('jpPopperToggle');
+    const statusLabel = document.getElementById('jpPopperStatusText');
+    if (toggleInput) {
+        toggleInput.addEventListener('change', (e) => {
+            animePopperEnabled = Boolean(e.target.checked);
+            if (statusLabel) {
+                statusLabel.textContent = animePopperEnabled ? 'オン • ON' : 'オフ • OFF';
+            }
+        });
+    }
+}
+
+function launchAnimePartyPopper() {
+    if (!animePopperEnabled) return;
+
+    let layer = document.getElementById('jp-party-popper-layer');
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'jp-party-popper-layer';
+        document.body.appendChild(layer);
+    }
+
+    const bursts = ['🎉', '🎊', '✨', '★', 'おめでとう!', '当選!'];
+    const colors = ['#ffe600', '#ff2e54', '#00f5d4', '#ff70a6', '#fff9ec'];
+    const count = 28;
+
+    for (let i = 0; i < count; i++) {
+        const piece = document.createElement('span');
+        const isFromLeft = i % 2 === 0;
+        const symbol = bursts[i % bursts.length];
+        const color = colors[i % colors.length];
+
+        piece.className = 'jp-popper-piece';
+        piece.textContent = symbol;
+        piece.style.color = color;
+        piece.style.left = isFromLeft
+            ? `${6 + (i % 6) * 4}%`
+            : `${70 + (i % 6) * 4}%`;
+        piece.style.bottom = `${18 + (i % 5) * 6}%`;
+        piece.style.setProperty('--tx', isFromLeft ? `${90 + (i * 11) % 140}px` : `${-(90 + (i * 11) % 140)}px`);
+        piece.style.setProperty('--ty', `${-(140 + (i * 19) % 190)}px`);
+        piece.style.setProperty('--rot', `${(i % 2 === 0 ? 1 : -1) * (120 + (i * 25) % 240)}deg`);
+        piece.style.animationDelay = `${(i % 6) * 35}ms`;
+
+        layer.appendChild(piece);
+        setTimeout(() => piece.remove(), 1450);
+    }
+}
+
+// Kaitkan otomatis saat modal pemenang muncul
+const _originalTampilkanModal = typeof tampilkanModal === 'function' ? tampilkanModal : null;
+if (_originalTampilkanModal) {
+    tampilkanModal = function (nama) {
+        _originalTampilkanModal(nama);
+        launchAnimePartyPopper();
+    };
+}
