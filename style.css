@@ -4,9 +4,9 @@
    ========================================================= */
 
 :root {
-  --roll-bg: #161324;
-  --roll-surface: #221d36;
-  --roll-card: #2b2544;
+  --roll-bg: #141122;
+  --roll-surface: #211c35;
+  --roll-card: #2a2442;
   --roll-ink: #fff9ec;
   --roll-muted: #c7bfe0;
   --roll-border: #fff8e7;
@@ -28,17 +28,18 @@ body {
   color: var(--roll-ink);
   background-color: var(--roll-bg);
   background-image:
-    radial-gradient(rgba(255, 248, 231, 0.12) 1px, transparent 1px),
-    radial-gradient(circle at 20% 20%, rgba(255, 46, 84, 0.15), transparent 45%),
-    radial-gradient(circle at 82% 78%, rgba(0, 245, 212, 0.12), transparent 45%);
-  background-size: 20px 20px, 100% 100%, 100% 100%;
+    radial-gradient(rgba(255, 248, 231, 0.14) 1px, transparent 1px),
+    radial-gradient(circle at 18% 22%, rgba(255, 46, 84, 0.2), transparent 46%),
+    radial-gradient(circle at 82% 76%, rgba(0, 245, 212, 0.14), transparent 46%),
+    linear-gradient(165deg, rgba(255, 230, 0, 0.04) 0%, transparent 45%, rgba(255, 46, 84, 0.06) 100%);
+  background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
   overflow-x: hidden;
 }
 
 /* Header & Panel Simetris */
 header,
 section > div,
-#winnerModal #modalContent {
+.anime-reset-card {
   background: var(--roll-card);
   color: var(--roll-ink);
   border: 2.5px solid var(--roll-border);
@@ -91,7 +92,7 @@ h2 {
 }
 
 /* Tombol Aksi & Mulai Undian */
-button,
+button:not(.anime-clean-btn),
 .btn,
 [role="button"] {
   font-family: var(--roll-font);
@@ -105,14 +106,14 @@ button,
   transition: transform 0.15s var(--roll-ease), box-shadow 0.15s ease, background 0.15s ease;
 }
 
-button:hover:not(:disabled),
+button:not(.anime-clean-btn):hover:not(:disabled),
 .btn:hover:not(:disabled) {
   transform: translate(-1px, -2px);
   background: var(--roll-electric);
   box-shadow: 4px 4px 0px var(--roll-tension), 6px 6px 0px #090712;
 }
 
-button:active:not(:disabled),
+button:not(.anime-clean-btn):active:not(:disabled),
 .btn:active:not(:disabled) {
   transform: translate(1.5px, 1.5px) scale(0.97);
   background: var(--roll-tension);
@@ -125,7 +126,7 @@ button:active:not(:disabled),
   align-items: center;
   margin-left: 0.35rem;
   padding: 0.02rem 0.36rem;
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 800;
   line-height: 1.2;
   color: #fff9ec;
@@ -224,7 +225,7 @@ button:active:not(:disabled),
   border-radius: 999px;
 }
 
-/* Kartu Item Anime (Bukan Default) */
+/* Kartu Item Anime */
 .anime-roster-item {
   display: flex;
   align-items: center;
@@ -289,15 +290,77 @@ button:active:not(:disabled),
   white-space: nowrap;
 }
 
-/* Popup Modal Pemenang + Party Popper Banyak */
-#winnerModal #modalContent {
-  background: linear-gradient(160deg, #2d2347, #19142b);
-  border: 3px solid var(--roll-spotlight);
-  border-radius: 24px 12px 22px 14px;
-  box-shadow: 6px 6px 0px var(--roll-tension), 10px 10px 0px #090712;
-  z-index: 10000;
+/* Popup Modal Reset Bernuansa Anime */
+#animeResetModal {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(9, 7, 18, 0.82);
+  backdrop-filter: blur(4px);
 }
 
+#animeResetModal.active {
+  display: flex;
+}
+
+.anime-reset-card {
+  width: 100%;
+  max-width: 370px;
+  padding: 1.35rem;
+  background: linear-gradient(160deg, #2b2442, #181329);
+  border: 2.5px solid var(--roll-spotlight);
+  border-radius: 22px 10px 20px 12px;
+  box-shadow: 5px 5px 0px var(--roll-tension), 9px 9px 0px #090712;
+  text-align: center;
+}
+
+.anime-reset-tag {
+  display: inline-block;
+  padding: 0.12rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #161324;
+  background: var(--roll-spotlight);
+  border: 1.5px solid var(--roll-border);
+  border-radius: 10px 4px 10px 4px;
+  margin-bottom: 0.55rem;
+}
+
+.anime-reset-actions {
+  display: flex;
+  gap: 0.65rem;
+  margin-top: 1.15rem;
+}
+
+.anime-clean-btn {
+  flex: 1;
+  padding: 0.55rem 0.85rem;
+  font-family: var(--roll-font);
+  font-weight: 800;
+  font-size: 0.85rem;
+  border: 2px solid var(--roll-border);
+  border-radius: 14px 6px 14px 6px;
+  cursor: pointer;
+  transition: transform 0.14s var(--roll-ease), background 0.14s ease;
+}
+
+.anime-clean-btn.cancel {
+  background: var(--roll-surface);
+  color: var(--roll-ink);
+  box-shadow: 2px 2px 0px #090712;
+}
+
+.anime-clean-btn.confirm {
+  background: var(--roll-tension);
+  color: var(--roll-ink);
+  box-shadow: 3px 3px 0px var(--roll-spotlight);
+}
+
+/* Party Popper Saat Pemenang Terpilih */
 #jp-party-popper-layer {
   position: fixed;
   inset: 0;
@@ -330,7 +393,6 @@ button:active:not(:disabled),
   white-space: nowrap;
 }
 
-/* Responsif HP: Simetris & Tidak Bertabrakan */
 @media screen and (max-width: 768px) {
   .jp-title-badge {
     margin-left: 0.3rem;
@@ -339,7 +401,7 @@ button:active:not(:disabled),
   }
 
   .jp-btn-stamp {
-    font-size: 0.6rem;
-    padding: 0.01rem 0.3rem;
+    font-size: 0.58rem;
+    padding: 0.01rem 0.28rem;
   }
 }
