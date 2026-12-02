@@ -170,6 +170,23 @@
         </div>
     </div>
 
+    <!-- POPUP MODAL PEMENANG -->
+    <div id="winnerModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="modalWinnerName">
+        <div id="modalContent">
+            <div class="w-16 h-16 mx-auto mb-3.5 rounded-full bg-[#ff2e54]/25 border-2 border-[#fff8e7] flex items-center justify-center text-[#ffe600] text-2xl">
+                <i class="fa-solid fa-crown"></i>
+            </div>
+            <span class="text-xs font-extrabold tracking-wider text-[#161324] uppercase bg-[#ffe600] px-3 py-1 rounded-full border-2 border-[#fff8e7]">
+                Pemenang Terpilih 🎉
+            </span>
+            <h2 id="modalWinnerName" class="text-2xl sm:text-3xl font-extrabold mt-3 mb-1 tracking-wide break-words">Nama Pemenang</h2>
+            <p class="text-xs text-[#c7bfe0] mb-6">おめでとう! Peserta telah otomatis diarsipkan dari undian berikutnya.</p>
+            <button type="button" onclick="tutupModal()" class="anime-clean-btn anime-winner-close-btn">
+                Tutup
+            </button>
+        </div>
+    </div>
+    
     <!-- JavaScript Eksternal -->
     <script src="javascript.js"></script>
 </body>
