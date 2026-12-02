@@ -241,11 +241,80 @@ function mulaiAcak() {
     }, waktuDurasi);
 }
 
-// Proses Penentuan Pemenang Final (Langsung tampil di kartu utama + party popper + suara, tanpa popup close manual)
+// Proses Penentuan Pemenang Final + Popup Nama Pemenang + Party Popper
 function eksekusiPemenang() {
     clearInterval(intervalId);
     clearTimeout(autoStopTimeout);
     sedangAcak = false;
+
+    const pesertaAktif = daftarPeserta.filter((p) => p.status === 'aktif');
+    if (pesertaAktif.length === 0) return;
+
+    const finalIndex = Math.floor(Math.random() * pesertaAktif.length);
+    const pemenangTerpilih = pesertaAktif[finalIndex];
+
+    daftarPeserta = daftarPeserta.map((p) => {
+        if (p.id === pemenangTerpilih.id) {
+            return { ...p, status: 'menang' };
+        }
+        return p;
+    });
+
+    riwayatPemenang.unshift({
+        id: Date.now(),
+        nama: pemenangTerpilih.nama
+    });
+
+    simpanKeLocalStorage();
+    renderUI();
+
+    const statusText = document.getElementById('statusText');
+    const statusDesc = document.getElementById('statusDesc');
+    const statusCard = document.getElementById('statusCard');
+
+    if (statusText) {
+        statusText.innerText = pemenangTerpilih.nama;
+        statusText.classList.add('text-[#ffe600]');
+    }
+    if (statusDesc) {
+        statusDesc.innerText = '決定! Selamat! Peserta berhasil terpilih.';
+    }
+    if (statusCard) {
+        statusCard.className =
+            'relative overflow-hidden rounded-xl border-2 p-5 transition-all duration-300 bg-[#251b3d] border-[#ffe600] shadow-[5px_5px_0px_#ff2e54,9px_9px_0px_#090712]';
+    }
+
+    const btnStart = document.getElementById('btnStart');
+    if (btnStart) {
+        btnStart.disabled = false;
+        btnStart.classList.remove('opacity-40', 'cursor-not-allowed');
+    }
+
+    tampilkanModal(pemenangTerpilih.nama);
+}
+
+function tampilkanModal(nama) {
+    const modal = document.getElementById('winnerModal');
+    const modalWinnerName = document.getElementById('modalWinnerName');
+
+    if (modalWinnerName) modalWinnerName.innerText = nama;
+
+    if (modal) {
+        modal.classList.remove('hidden');
+        requestAnimationFrame(() => modal.classList.add('show'));
+    }
+
+    launchAnimePartyPopper();
+    playAnimeCelebrationSound();
+}
+
+function tutupModal() {
+    const modal = document.getElementById('winnerModal');
+    if (!modal) return;
+
+    modal.classList.remove('show');
+    setTimeout(() => modal.classList.add('hidden'), 280);
+}
 
     const pesertaAktif = daftarPeserta.filter((p) => p.status === 'aktif');
     if (pesertaAktif.length === 0) return;
