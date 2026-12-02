@@ -1,5 +1,5 @@
 // ==========================================
-// SISTEM ACAK NAMA - LOGIKA UTAMA (ANIME HAND DRAWN TENSION)
+// SISTEM ACAK NAMA - LOGIKA UTAMA (ANIME HAND DRAWN)
 // Created by Bocah Newbie
 // ==========================================
 
@@ -8,12 +8,15 @@ let riwayatPemenang = [];
 let intervalId = null;
 let autoStopTimeout = null;
 let sedangAcak = false;
+let animePopperEnabled = true;
+let animeAudioCtx = null;
 
-// Load data saat halaman dibuka
 window.onload = function () {
     TerapkanKonfigurasi();
     muatDariLocalStorage();
     renderUI();
+    decorateJapaneseHeaderAndButtons();
+    injectJapanesePopperToggle();
 };
 
 // Terapkan Config Teks ke HTML
@@ -26,8 +29,9 @@ function TerapkanKonfigurasi() {
 
     if (headerTitle) {
         headerTitle.innerHTML = `
-            <span class="w-2.5 h-2.5 rounded-full bg-[#ff2e54] shadow-[0_0_10px_rgba(255,46,84,0.75)]"></span>
-            ${escapeHtml(CONFIG.namaAplikasi || 'ROLL THE NAME')} BY ${escapeHtml(CONFIG.pemilikBrand || 'BOCAH NEWBIE')}
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ff2e54] shadow-[0_0_10px_rgba(255,46,84,0.8)] shrink-0"></span>
+            <span>${escapeHtml(CONFIG.namaAplikasi || 'ROLL THE NAME')} BY ${escapeHtml(CONFIG.pemilikBrand || 'BOCAH NEWBIE')}</span>
+            <span class="jp-title-badge">勝負 • 抽選</span>
         `;
     }
     if (headerSub && CONFIG.subJudul) {
@@ -36,6 +40,59 @@ function TerapkanKonfigurasi() {
     if (btnStartText) {
         const durasiDetik = CONFIG.durasiRollDetik ? Math.round(CONFIG.durasiRollDetik / 1000) : null;
         btnStartText.innerText = durasiDetik ? `MULAI UNDIAN (${durasiDetik}s)` : 'MULAI UNDIAN';
+    }
+}
+
+// Dekorasi Judul Panel & Tombol (Rapi & Tidak Menumpuk)
+function decorateJapaneseHeaderAndButtons() {
+    document.querySelectorAll('h2').forEach((h2, idx) => {
+        if (h2.id === 'modalWinnerName' || h2.querySelector('.jp-title-badge')) return;
+        const badge = document.createElement('span');
+        badge.className = 'jp-title-badge';
+        badge.textContent = idx === 0 ? 'ドキドキ' : '決定!';
+        h2.appendChild(badge);
+    });
+
+    document.querySelectorAll('button').forEach((btn, idx) => {
+        if (btn.querySelector('.jp-btn-stamp')) return;
+        const stamp = document.createElement('span');
+        stamp.className = 'jp-btn-stamp';
+        stamp.textContent = btn.id === 'btnStart' ? '挑戦!' : idx % 2 === 0 ? '押す' : '決定';
+        btn.appendChild(stamp);
+    });
+}
+
+// Toggle Party Popper & Suara Perayaan
+function injectJapanesePopperToggle() {
+    if (document.getElementById('jpPopperToggleWrap')) return;
+    const btnStart = document.getElementById('btnStart');
+    if (!btnStart || !btnStart.parentElement) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'jpPopperToggleWrap';
+    wrap.className = 'jp-popper-toggle-wrap';
+    wrap.innerHTML = `
+        <span class="jp-toggle-label">紙吹雪 • PARTY POPPER</span>
+        <label class="jp-switch" title="Aktifkan atau matikan party popper pemenang">
+            <input type="checkbox" id="jpPopperToggle" checked>
+            <span class="jp-switch-track">
+                <span class="jp-switch-thumb"></span>
+            </span>
+            <span class="jp-switch-text" id="jpPopperStatusText">オン • ON</span>
+        </label>
+    `;
+
+    btnStart.parentElement.insertBefore(wrap, btnStart);
+
+    const toggleInput = document.getElementById('jpPopperToggle');
+    const statusLabel = document.getElementById('jpPopperStatusText');
+    if (toggleInput) {
+        toggleInput.addEventListener('change', (e) => {
+            animePopperEnabled = Boolean(e.target.checked);
+            if (statusLabel) {
+                statusLabel.textContent = animePopperEnabled ? 'オン • ON' : 'オフ • OFF';
+            }
+        });
     }
 }
 
@@ -59,7 +116,6 @@ function tambahPeserta() {
     input.focus();
 }
 
-// Tambah via Enter key
 document.addEventListener('DOMContentLoaded', () => {
     const input = document.getElementById('inputNamaSatuan');
     if (input) {
@@ -103,13 +159,12 @@ function mulaiAcak() {
 
     if (statusCard) {
         statusCard.className =
-            'relative overflow-hidden rounded-xl border-2 p-5 transition-all duration-200 bg-[#2d1829]/70 border-[#ff2e54] shadow-[4px_4px_0px_#ffe600,8px_8px_0px_#090712]';
+            'relative overflow-hidden rounded-xl border-2 p-5 transition-all duration-200 bg-[#2d1829]/80 border-[#ff2e54] shadow-[4px_4px_0px_#ffe600,8px_8px_0px_#090712]';
     }
     if (statusDesc) {
         statusDesc.innerText = 'ドキドキ... Mengacak nama secara adil & tegang!';
     }
 
-    // Interval Animasi Acak (Mengambil dari daftar peserta aktif secara real-time)
     intervalId = setInterval(() => {
         const currentAktif = daftarPeserta.filter((p) => p.status === 'aktif');
         if (currentAktif.length > 0 && statusText) {
@@ -122,7 +177,6 @@ function mulaiAcak() {
         }
     }, 80);
 
-    // Stop Otomatis sesuai Durasi Config
     const waktuDurasi = typeof CONFIG !== 'undefined' && CONFIG.durasiRollDetik ? CONFIG.durasiRollDetik : 20000;
     clearTimeout(autoStopTimeout);
     autoStopTimeout = setTimeout(() => {
@@ -130,7 +184,7 @@ function mulaiAcak() {
     }, waktuDurasi);
 }
 
-// Proses Penentuan Pemenang Final (100% AMAN DARI BUG BLOKIR MASSAL)
+// Proses Penentuan Pemenang Final
 function eksekusiPemenang() {
     clearInterval(intervalId);
     clearTimeout(autoStopTimeout);
@@ -142,7 +196,6 @@ function eksekusiPemenang() {
     const finalIndex = Math.floor(Math.random() * pesertaAktif.length);
     const pemenangTerpilih = pesertaAktif[finalIndex];
 
-    // UPDATE STATUS AMAN: Hanya ubah status peserta yang ID-nya 100% cocok dengan pemenangTerpilih
     daftarPeserta = daftarPeserta.map((p) => {
         if (p.id === pemenangTerpilih.id) {
             return { ...p, status: 'menang' };
@@ -150,7 +203,6 @@ function eksekusiPemenang() {
         return p;
     });
 
-    // Masukkan ke riwayat pemenang (Tanpa Jam)
     riwayatPemenang.unshift({
         id: Date.now(),
         nama: pemenangTerpilih.nama
@@ -167,7 +219,7 @@ function eksekusiPemenang() {
     if (statusDesc) statusDesc.innerText = '決定! Selamat! Peserta berhasil terpilih.';
     if (statusCard) {
         statusCard.className =
-            'relative overflow-hidden rounded-xl border-2 p-5 transition-all duration-300 bg-[#1e1933]/90 border-[#ffe600] shadow-[4px_4px_0px_#ff2e54,8px_8px_0px_#090712]';
+            'relative overflow-hidden rounded-xl border-2 p-5 transition-all duration-300 bg-[#1e1933]/95 border-[#ffe600] shadow-[4px_4px_0px_#ff2e54,8px_8px_0px_#090712]';
     }
 
     const btnStart = document.getElementById('btnStart');
@@ -194,7 +246,7 @@ function resetPemenangSaja() {
     }
 }
 
-// Render Antarmuka (UI)
+// Render Antarmuka (UI) Bernuansa Anime
 function renderUI() {
     const logContainer = document.getElementById('logContainer');
     const riwayatContainer = document.getElementById('riwayatContainer');
@@ -213,34 +265,31 @@ function renderUI() {
         if (daftarPeserta.length === 0) {
             logContainer.innerHTML = `
                 <div class="text-center py-12 text-[#c7bfe0]">
-                    <i class="fa-solid fa-user-plus text-xl mb-1.5 block opacity-50"></i> Belum ada peserta.
+                    <i class="fa-solid fa-user-plus text-xl mb-1.5 block opacity-60 text-[#00f5d4]"></i> Belum ada peserta.
                 </div>`;
         } else {
             logContainer.innerHTML = daftarPeserta
-                .map(
-                    (p) => `
-                <div class="flex items-center justify-between bg-[#1b162b]/75 border border-[#fff8e7]/25 px-3 py-2 rounded-xl transition-all">
-                    <div class="flex items-center gap-2 truncate">
-                        <i class="fa-solid ${
-                            p.status === 'menang' ? 'fa-circle-check text-[#ffe600]' : 'fa-user text-[#00f5d4]'
-                        } text-[10px]"></i>
-                        <span class="${
-                            p.status === 'menang' ? 'text-[#c7bfe0]/60 line-through' : 'text-[#fff9ec]'
-                        } font-medium truncate">${escapeHtml(p.nama)}</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        ${
-                            p.status === 'menang'
-                                ? '<span class="text-[9px] text-[#161324] font-bold bg-[#ffe600] px-2 py-0.5 rounded border border-[#fff8e7]">Menang</span>'
-                                : ''
-                        }
-                        <button type="button" onclick="hapusPeserta(${Number(p.id)})" class="text-[#c7bfe0] hover:text-[#ff2e54] transition-colors p-1" title="Hapus">
-                            <i class="fa-solid fa-xmark text-xs"></i>
-                        </button>
-                    </div>
-                </div>
-            `
-                )
+                .map((p) => {
+                    const isWin = p.status === 'menang';
+                    return `
+                        <div class="anime-roster-item ${isWin ? 'is-winner' : ''}">
+                            <div class="flex items-center gap-2 truncate">
+                                <i class="fa-solid ${
+                                    isWin ? 'fa-crown text-[#ffe600]' : 'fa-bolt text-[#00f5d4]'
+                                } text-[11px] shrink-0"></i>
+                                <span class="${
+                                    isWin ? 'text-[#c7bfe0]/75 line-through' : 'text-[#fff9ec]'
+                                } font-bold truncate">${escapeHtml(p.nama)}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${isWin ? '<span class="anime-winner-pill">決定 • Menang</span>' : ''}
+                                <button type="button" onclick="hapusPeserta(${Number(p.id)})" class="text-[#fff9ec] hover:text-[#ff2e54] px-2 py-0.5 text-xs" title="Hapus">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                })
                 .join('');
         }
     }
@@ -249,20 +298,18 @@ function renderUI() {
         if (riwayatPemenang.length === 0) {
             riwayatContainer.innerHTML = `
                 <div class="text-center py-12 text-[#c7bfe0]">
-                    <i class="fa-solid fa-trophy text-xl mb-1.5 block opacity-50"></i> Belum ada pemenang.
+                    <i class="fa-solid fa-trophy text-xl mb-1.5 block opacity-60 text-[#ffe600]"></i> Belum ada pemenang.
                 </div>`;
         } else {
             riwayatContainer.innerHTML = riwayatPemenang
                 .map(
                     (item, index) => `
-                <div class="flex items-center justify-between bg-[#1b162b]/75 border border-[#fff8e7]/25 px-3 py-2 rounded-xl">
+                <div class="anime-history-item">
                     <div class="flex items-center gap-2.5 truncate">
-                        <span class="w-5 h-5 rounded-lg bg-[#ff2e54] text-[#fff9ec] flex items-center justify-center font-bold text-[10px] border border-[#fff8e7] shrink-0">${
-                            index + 1
-                        }</span>
-                        <span class="text-[#fff9ec] font-medium truncate">${escapeHtml(item.nama)}</span>
+                        <span class="anime-rank-badge">#${index + 1}</span>
+                        <span class="text-[#fff9ec] font-bold truncate">${escapeHtml(item.nama)}</span>
                     </div>
-                    <span class="text-[10px] text-[#ffe600] font-bold">Terpilih</span>
+                    <span class="anime-winner-pill">★ 当選</span>
                 </div>
             `
                 )
@@ -271,7 +318,7 @@ function renderUI() {
     }
 }
 
-// Modal Kontrol
+// Modal Pemenang + Party Popper Banyak + Suara Perayaan
 function tampilkanModal(nama) {
     const modal = document.getElementById('winnerModal');
     const modalWinnerName = document.getElementById('modalWinnerName');
@@ -280,6 +327,9 @@ function tampilkanModal(nama) {
     if (modalWinnerName) modalWinnerName.innerText = nama;
     modal.classList.remove('hidden');
     setTimeout(() => modal.classList.add('show'), 10);
+
+    launchAnimePartyPopper();
+    playAnimeCelebrationSound();
 }
 
 function tutupModal() {
@@ -288,6 +338,108 @@ function tutupModal() {
 
     modal.classList.remove('show');
     setTimeout(() => modal.classList.add('hidden'), 300);
+}
+
+// Party Popper Banyak (56 partikel meriah dari kiri, kanan, dan atas)
+function launchAnimePartyPopper() {
+    if (!animePopperEnabled) return;
+
+    let layer = document.getElementById('jp-party-popper-layer');
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'jp-party-popper-layer';
+        document.body.appendChild(layer);
+    }
+
+    const symbols = ['🎉', '🎊', '✨', '★', '✦', 'おめでとう!', '当選!', '最高!'];
+    const colors = ['#ffe600', '#ff2e54', '#00f5d4', '#ff70a6', '#fff9ec'];
+    const totalPieces = 56;
+
+    for (let i = 0; i < totalPieces; i++) {
+        const piece = document.createElement('span');
+        const fromLeft = i % 2 === 0;
+        const symbol = symbols[i % symbols.length];
+        const color = colors[i % colors.length];
+
+        piece.className = 'jp-popper-piece';
+        piece.textContent = symbol;
+        piece.style.color = color;
+        piece.style.left = fromLeft
+            ? `${4 + (i % 8) * 4.5}%`
+            : `${62 + (i % 8) * 4.5}%`;
+        piece.style.bottom = `${12 + (i % 6) * 8}%`;
+        piece.style.setProperty('--tx', fromLeft ? `${75 + (i * 13) % 190}px` : `${-(75 + (i * 13) % 190)}px`);
+        piece.style.setProperty('--ty', `${-(150 + (i * 23) % 240)}px`);
+        piece.style.setProperty('--rot', `${(i % 2 === 0 ? 1 : -1) * (130 + (i * 29) % 270)}deg`);
+        piece.style.animationDelay = `${(i % 9) * 32}ms`;
+
+        layer.appendChild(piece);
+        setTimeout(() => piece.remove(), 1650);
+    }
+}
+
+function getAnimeAudioContext() {
+    if (typeof window === 'undefined') return null;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+
+    if (!animeAudioCtx) {
+        animeAudioCtx = new AudioContextClass();
+    }
+    if (animeAudioCtx.state === 'suspended') {
+        animeAudioCtx.resume().catch(() => {});
+    }
+    return animeAudioCtx;
+}
+
+function playAnimeCelebrationSound() {
+    if (!animePopperEnabled) return;
+
+    try {
+        const ctx = getAnimeAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+
+        const popOsc = ctx.createOscillator();
+        const popGain = ctx.createGain();
+        popOsc.type = 'triangle';
+        popOsc.frequency.setValueAtTime(220, now);
+        popOsc.frequency.exponentialRampToValueAtTime(660, now + 0.09);
+
+        popGain.gain.setValueAtTime(0.001, now);
+        popGain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+        popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+        popOsc.connect(popGain);
+        popGain.connect(ctx.destination);
+        popOsc.start(now);
+        popOsc.stop(now + 0.12);
+
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+            const startAt = now + 0.07 + idx * 0.075;
+            const duration = idx === notes.length - 1 ? 0.34 : 0.14;
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, startAt);
+
+            gain.gain.setValueAtTime(0.0001, startAt);
+            gain.gain.linearRampToValueAtTime(0.11, startAt + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(startAt);
+            osc.stop(startAt + duration + 0.02);
+        });
+    } catch (err) {
+        console.warn('Efek suara perayaan tidak dapat diputar:', err);
+    }
 }
 
 // LocalStorage Persistence
@@ -321,196 +473,4 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-}
-
-// =========================================================
-// NUANSA JEPANG PADA BUTTON, TOGGLE & PARTY POPPER PEMENANG
-// Created by Bocah Newbie
-// =========================================================
-
-let animePopperEnabled = true;
-
-document.addEventListener('DOMContentLoaded', () => {
-    decorateJapaneseButtons();
-    injectJapanesePopperToggle();
-});
-
-function decorateJapaneseButtons() {
-    const startText = document.getElementById('btnStartText');
-    if (startText && !startText.dataset.jpDecorated) {
-        startText.dataset.jpDecorated = 'true';
-    }
-
-    document.querySelectorAll('button').forEach((btn, idx) => {
-        if (btn.querySelector('.jp-btn-stamp')) return;
-        const stampText = btn.id === 'btnStart'
-            ? '勝負!'
-            : idx % 2 === 0
-                ? '押す'
-                : '決定';
-        const stamp = document.createElement('span');
-        stamp.className = 'jp-btn-stamp';
-        stamp.textContent = stampText;
-        btn.appendChild(stamp);
-    });
-}
-
-function injectJapanesePopperToggle() {
-    if (document.getElementById('jpPopperToggleWrap')) return;
-    const btnStart = document.getElementById('btnStart');
-    if (!btnStart || !btnStart.parentElement) return;
-
-    const wrap = document.createElement('div');
-    wrap.id = 'jpPopperToggleWrap';
-    wrap.className = 'jp-popper-toggle-wrap';
-    wrap.innerHTML = `
-        <span class="jp-toggle-label">紙吹雪 • PARTY POPPER</span>
-        <label class="jp-switch" title="Aktifkan atau matikan party popper pemenang">
-            <input type="checkbox" id="jpPopperToggle" checked>
-            <span class="jp-switch-track">
-                <span class="jp-switch-thumb"></span>
-            </span>
-            <span class="jp-switch-text" id="jpPopperStatusText">オン • ON</span>
-        </label>
-    `;
-
-    btnStart.parentElement.insertBefore(wrap, btnStart);
-
-    const toggleInput = document.getElementById('jpPopperToggle');
-    const statusLabel = document.getElementById('jpPopperStatusText');
-    if (toggleInput) {
-        toggleInput.addEventListener('change', (e) => {
-            animePopperEnabled = Boolean(e.target.checked);
-            if (statusLabel) {
-                statusLabel.textContent = animePopperEnabled ? 'オン • ON' : 'オフ • OFF';
-            }
-        });
-    }
-}
-
-function launchAnimePartyPopper() {
-    if (!animePopperEnabled) return;
-
-    let layer = document.getElementById('jp-party-popper-layer');
-    if (!layer) {
-        layer = document.createElement('div');
-        layer.id = 'jp-party-popper-layer';
-        document.body.appendChild(layer);
-    }
-
-    const bursts = ['🎉', '🎊', '✨', '★', 'おめでとう!', '当選!'];
-    const colors = ['#ffe600', '#ff2e54', '#00f5d4', '#ff70a6', '#fff9ec'];
-    const count = 28;
-
-    for (let i = 0; i < count; i++) {
-        const piece = document.createElement('span');
-        const isFromLeft = i % 2 === 0;
-        const symbol = bursts[i % bursts.length];
-        const color = colors[i % colors.length];
-
-        piece.className = 'jp-popper-piece';
-        piece.textContent = symbol;
-        piece.style.color = color;
-        piece.style.left = isFromLeft
-            ? `${6 + (i % 6) * 4}%`
-            : `${70 + (i % 6) * 4}%`;
-        piece.style.bottom = `${18 + (i % 5) * 6}%`;
-        piece.style.setProperty('--tx', isFromLeft ? `${90 + (i * 11) % 140}px` : `${-(90 + (i * 11) % 140)}px`);
-        piece.style.setProperty('--ty', `${-(140 + (i * 19) % 190)}px`);
-        piece.style.setProperty('--rot', `${(i % 2 === 0 ? 1 : -1) * (120 + (i * 25) % 240)}deg`);
-        piece.style.animationDelay = `${(i % 6) * 35}ms`;
-
-        layer.appendChild(piece);
-        setTimeout(() => piece.remove(), 1450);
-    }
-}
-
-// Kaitkan otomatis saat modal pemenang muncul
-const _originalTampilkanModal = typeof tampilkanModal === 'function' ? tampilkanModal : null;
-if (_originalTampilkanModal) {
-    tampilkanModal = function (nama) {
-        _originalTampilkanModal(nama);
-        launchAnimePartyPopper();
-    };
-}
-
-// =========================================================
-// EFEK SUARA PERAYAAN RINGAN SAAT PARTY POPPER MUNCUL
-// =========================================================
-
-let animeAudioCtx = null;
-
-function getAnimeAudioContext() {
-    if (typeof window === 'undefined') return null;
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return null;
-
-    if (!animeAudioCtx) {
-        animeAudioCtx = new AudioContextClass();
-    }
-    if (animeAudioCtx.state === 'suspended') {
-        animeAudioCtx.resume().catch(() => {});
-    }
-    return animeAudioCtx;
-}
-
-function playAnimeCelebrationSound() {
-    if (!animePopperEnabled) return;
-
-    try {
-        const ctx = getAnimeAudioContext();
-        if (!ctx) return;
-
-        const now = ctx.currentTime;
-
-        // 1. Efek "pop" ringan awal
-        const popOsc = ctx.createOscillator();
-        const popGain = ctx.createGain();
-        popOsc.type = 'triangle';
-        popOsc.frequency.setValueAtTime(220, now);
-        popOsc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
-
-        popGain.gain.setValueAtTime(0.001, now);
-        popGain.gain.linearRampToValueAtTime(0.14, now + 0.015);
-        popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-
-        popOsc.connect(popGain);
-        popGain.connect(ctx.destination);
-        popOsc.start(now);
-        popOsc.stop(now + 0.12);
-
-        // 2. Arpeggio fanfare ceria ringan (C5 -> E5 -> G5 -> C6)
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, idx) => {
-            const startAt = now + 0.07 + idx * 0.075;
-            const duration = idx === notes.length - 1 ? 0.34 : 0.14;
-
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, startAt);
-
-            gain.gain.setValueAtTime(0.0001, startAt);
-            gain.gain.linearRampToValueAtTime(0.11, startAt + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
-
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-
-            osc.start(startAt);
-            osc.stop(startAt + duration + 0.02);
-        });
-    } catch (err) {
-        console.warn('Efek suara perayaan tidak dapat diputar:', err);
-    }
-}
-
-// Perbarui wrapper tampilkanModal agar memicu party popper + suara perayaan
-if (typeof _originalTampilkanModal === 'function') {
-    tampilkanModal = function (nama) {
-        _originalTampilkanModal(nama);
-        launchAnimePartyPopper();
-        playAnimeCelebrationSound();
-    };
 }
