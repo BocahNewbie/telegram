@@ -17,6 +17,7 @@ window.onload = function () {
     renderUI();
     decorateJapaneseHeaderAndButtons();
     injectJapanesePopperToggle();
+    injectAnimeResetModal();
 };
 
 // Terapkan Config Teks ke HTML
@@ -43,7 +44,7 @@ function TerapkanKonfigurasi() {
     }
 }
 
-// Dekorasi Judul Panel & Tombol (Rapi & Tidak Menumpuk)
+// Dekorasi Judul Panel & Tombol (Tidak Menumpuk di Reset)
 function decorateJapaneseHeaderAndButtons() {
     document.querySelectorAll('h2').forEach((h2, idx) => {
         if (h2.id === 'modalWinnerName' || h2.querySelector('.jp-title-badge')) return;
@@ -54,7 +55,7 @@ function decorateJapaneseHeaderAndButtons() {
     });
 
     document.querySelectorAll('button').forEach((btn, idx) => {
-        if (btn.querySelector('.jp-btn-stamp')) return;
+        if (btn.classList.contains('anime-clean-btn') || btn.querySelector('.jp-btn-stamp')) return;
         const stamp = document.createElement('span');
         stamp.className = 'jp-btn-stamp';
         stamp.textContent = btn.id === 'btnStart' ? '挑戦!' : idx % 2 === 0 ? '押す' : '決定';
@@ -94,6 +95,62 @@ function injectJapanesePopperToggle() {
             }
         });
     }
+}
+
+// Popup Konfirmasi Reset Bernuansa Anime
+function injectAnimeResetModal() {
+    if (document.getElementById('animeResetModal')) return;
+
+    const modal = document.createElement('div');
+    modal.id = 'animeResetModal';
+    modal.innerHTML = `
+        <div class="anime-reset-card" role="dialog" aria-modal="true" aria-labelledby="animeResetTitle">
+            <span class="anime-reset-tag">リセット • 確認</span>
+            <h3 id="animeResetTitle" class="text-xl font-extrabold text-[#ffe600]">Reset Daftar Pemenang?</h3>
+            <p class="text-xs text-[#c7bfe0] mt-1.5 leading-relaxed">
+                Semua riwayat pemenang akan dihapus dan seluruh peserta kembali berstatus <strong class="text-[#00f5d4]">Aktif</strong>.
+            </p>
+            <div class="anime-reset-actions">
+                <button type="button" id="btnCancelReset" class="anime-clean-btn cancel">Batal</button>
+                <button type="button" id="btnConfirmReset" class="anime-clean-btn confirm">Ya, Reset!</button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById('btnCancelReset')?.addEventListener('click', tutupModalReset);
+    document.getElementById('btnConfirmReset')?.addEventListener('click', () => {
+        jalankanResetPemenang();
+        tutupModalReset();
+    });
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) tutupModalReset();
+    });
+}
+
+function resetPemenangSaja() {
+    injectAnimeResetModal();
+    const modal = document.getElementById('animeResetModal');
+    if (modal) modal.classList.add('active');
+}
+
+function tutupModalReset() {
+    const modal = document.getElementById('animeResetModal');
+    if (modal) modal.classList.remove('active');
+}
+
+function jalankanResetPemenang() {
+    daftarPeserta = daftarPeserta.map((p) => ({ ...p, status: 'aktif' }));
+    riwayatPemenang = [];
+    simpanKeLocalStorage();
+    renderUI();
+
+    const statusText = document.getElementById('statusText');
+    const statusDesc = document.getElementById('statusDesc');
+    if (statusText) statusText.innerText = 'Belum Diundi';
+    if (statusDesc) statusDesc.innerText = 'Klik Start untuk memulai.';
 }
 
 // Tambah Peserta Satuan
@@ -159,7 +216,7 @@ function mulaiAcak() {
 
     if (statusCard) {
         statusCard.className =
-            'relative overflow-hidden rounded-xl border-2 p-5 transition-all duration-200 bg-[#2d1829]/80 border-[#ff2e54] shadow-[4px_4px_0px_#ffe600,8px_8px_0px_#090712]';
+            'relative overflow-hidden rounded-xl border-2 p-5 transition-all duration-200 bg-[#2d1829]/85 border-[#ff2e54] shadow-[4px_4px_0px_#ffe600,8px_8px_0px_#090712]';
     }
     if (statusDesc) {
         statusDesc.innerText = 'ドキドキ... Mengacak nama secara adil & tegang!';
@@ -184,7 +241,7 @@ function mulaiAcak() {
     }, waktuDurasi);
 }
 
-// Proses Penentuan Pemenang Final
+// Proses Penentuan Pemenang Final (Langsung tampil di kartu utama + party popper + suara, tanpa popup close manual)
 function eksekusiPemenang() {
     clearInterval(intervalId);
     clearTimeout(autoStopTimeout);
@@ -215,11 +272,16 @@ function eksekusiPemenang() {
     const statusDesc = document.getElementById('statusDesc');
     const statusCard = document.getElementById('statusCard');
 
-    if (statusText) statusText.innerText = pemenangTerpilih.nama;
-    if (statusDesc) statusDesc.innerText = '決定! Selamat! Peserta berhasil terpilih.';
+    if (statusText) {
+        statusText.innerText = pemenangTerpilih.nama;
+        statusText.classList.add('text-[#ffe600]');
+    }
+    if (statusDesc) {
+        statusDesc.innerText = '決定! Selamat! Peserta berhasil terpilih.';
+    }
     if (statusCard) {
         statusCard.className =
-            'relative overflow-hidden rounded-xl border-2 p-5 transition-all duration-300 bg-[#1e1933]/95 border-[#ffe600] shadow-[4px_4px_0px_#ff2e54,8px_8px_0px_#090712]';
+            'relative overflow-hidden rounded-xl border-2 p-5 transition-all duration-300 bg-[#251b3d] border-[#ffe600] shadow-[5px_5px_0px_#ff2e54,9px_9px_0px_#090712]';
     }
 
     const btnStart = document.getElementById('btnStart');
@@ -228,22 +290,15 @@ function eksekusiPemenang() {
         btnStart.classList.remove('opacity-40', 'cursor-not-allowed');
     }
 
-    tampilkanModal(pemenangTerpilih.nama);
-}
-
-// Reset Khusus Pemenang
-function resetPemenangSaja() {
-    if (confirm('Reset daftar pemenang dan kembalikan semua ke peserta aktif?')) {
-        daftarPeserta = daftarPeserta.map((p) => ({ ...p, status: 'aktif' }));
-        riwayatPemenang = [];
-        simpanKeLocalStorage();
-        renderUI();
-
-        const statusText = document.getElementById('statusText');
-        const statusDesc = document.getElementById('statusDesc');
-        if (statusText) statusText.innerText = 'Belum Diundi';
-        if (statusDesc) statusDesc.innerText = 'Klik Start untuk memulai.';
+    // Pastikan modal nama pemenang tidak muncul sebagai popup blokir manual
+    const winnerModal = document.getElementById('winnerModal');
+    if (winnerModal) {
+        winnerModal.classList.remove('show');
+        winnerModal.classList.add('hidden');
     }
+
+    launchAnimePartyPopper();
+    playAnimeCelebrationSound();
 }
 
 // Render Antarmuka (UI) Bernuansa Anime
@@ -318,29 +373,7 @@ function renderUI() {
     }
 }
 
-// Modal Pemenang + Party Popper Banyak + Suara Perayaan
-function tampilkanModal(nama) {
-    const modal = document.getElementById('winnerModal');
-    const modalWinnerName = document.getElementById('modalWinnerName');
-    if (!modal) return;
-
-    if (modalWinnerName) modalWinnerName.innerText = nama;
-    modal.classList.remove('hidden');
-    setTimeout(() => modal.classList.add('show'), 10);
-
-    launchAnimePartyPopper();
-    playAnimeCelebrationSound();
-}
-
-function tutupModal() {
-    const modal = document.getElementById('winnerModal');
-    if (!modal) return;
-
-    modal.classList.remove('show');
-    setTimeout(() => modal.classList.add('hidden'), 300);
-}
-
-// Party Popper Banyak (56 partikel meriah dari kiri, kanan, dan atas)
+// Party Popper Saat Pemenang Terpilih
 function launchAnimePartyPopper() {
     if (!animePopperEnabled) return;
 
