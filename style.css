@@ -405,3 +405,88 @@ button:not(.anime-clean-btn):active:not(:disabled),
     padding: 0.01rem 0.28rem;
   }
 }
+
+/* =========================================================
+   POPUP MODAL NAMA PEMENANG — ANIME HAND DRAWN
+   ========================================================= */
+
+#winnerModal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(9, 7, 18, 0.84);
+  backdrop-filter: blur(4px);
+  transition: opacity 0.28s ease;
+}
+
+#winnerModal.hidden {
+  display: none;
+  opacity: 0;
+}
+
+#winnerModal:not(.hidden).show {
+  opacity: 1;
+}
+
+#winnerModal #modalContent {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  padding: 1.65rem 1.4rem;
+  background: linear-gradient(160deg, #2e2449, #181329);
+  color: #fff9ec;
+  border: 3px solid #ffe600;
+  border-radius: 24px 12px 22px 14px;
+  box-shadow: 6px 6px 0px #ff2e54, 10px 10px 0px #090712;
+  text-align: center;
+  transform: scale(0.92);
+  transition: transform 0.28s var(--roll-ease);
+}
+
+#winnerModal.show #modalContent {
+  transform: scale(1);
+}
+
+#winnerModal #modalContent::before {
+  content: "当選! • 決定!";
+  position: absolute;
+  top: -13px;
+  right: 16px;
+  padding: 0.08rem 0.6rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #161324;
+  background: #00f5d4;
+  border: 2px solid #fff8e7;
+  border-radius: 10px 4px 10px 4px;
+  box-shadow: 2px 2px 0px #ff2e54;
+}
+
+#modalWinnerName {
+  color: #ffe600;
+  text-shadow: 2px 2px 0px #ff2e54, -1.5px -1.5px 0px #090712;
+}
+
+.anime-winner-close-btn {
+  width: 100%;
+  padding: 0.65rem 1rem;
+  font-family: var(--roll-font);
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #161324;
+  background: #ffe600;
+  border: 2.2px solid #fff8e7;
+  border-radius: 14px 6px 14px 6px;
+  box-shadow: 3px 3px 0px #ff2e54, 5px 5px 0px #090712;
+  cursor: pointer;
+  transition: transform 0.14s var(--roll-ease), background 0.14s ease;
+}
+
+.anime-winner-close-btn:hover {
+  transform: translate(-1px, -2px);
+  background: #00f5d4;
+}
